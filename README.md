@@ -7,7 +7,9 @@ The recipe reproduces the results in Tables 2 and 3 of the evaluation plan.
 
 ## Install
 
-1. `git clone` this repository
+1. Clone this repository and enter it:  
+    - `git clone https://github.com/Voice-Privacy-Challenge/Voice-Privacy-Attacker-Challenge-2027.git`
+    - `cd Voice-Privacy-Attacker-Challenge-2027`
 2. `./00_install.sh`
 3. `source env.sh`
 
