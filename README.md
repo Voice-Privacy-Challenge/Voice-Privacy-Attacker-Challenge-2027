@@ -2,7 +2,8 @@
 
 Please visit the [challenge website](https://www.voiceprivacychallenge.org/) for more information about the Challenge.
 
-Acoustic, content, and multimodal attackers for the anonymization systems in the article. Anonymization itself is not part of this recipe. The numbers reproduced here are the official full trial lists in Tables 2 and 3. Enrollment and trial audio are both anonymized.
+This recipe provides the baseline acoustic, content and multimodal attackers for the anonymization systems described in the evaluation plan. Anonymization itself is not part of this recipe: both enrollment and trial audio are provided already anonymized.
+The recipe reproduces the results in Tables 2 and 3 of the evaluation plan.
 
 ## Install
 
