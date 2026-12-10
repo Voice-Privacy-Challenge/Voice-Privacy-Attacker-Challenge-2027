@@ -1,0 +1,146 @@
+# Config for train_deepasv_hybrid_a.py (SpeechBrain-driven)
+# Mapped from old_config.yaml
+
+# -----------------
+# User Parameters (from old_config.yaml)
+# -----------------
+data_dir: /app/datasets/vpc/vpc26test/multilantest/Voice-Privacy-Challenge-2026/data/merged_trainin_BM1
+exp_dir: /app/datasets/vpc/vpc26test/multilantest/STL/w2v2bert/base-B1
+anon_data_suffix: "" 
+
+model_type: w2v-bert
+model_dir: !ref <exp_dir>/asv_anon<anon_data_suffix>
+train_data_dir: !ref <data_dir>
+# train_config: ./hparams/train_ecapa_tdnn_small.yaml -- Removed redundant pointer
+infer_config: ./hparams/ecapa/hyperparams.yaml
+finetuning: True 
+pretrained_model: /app/datasets/vpc/vpc26test/multilantest/Voice-Privacy-Challenge-2026/w2v-BERT-2.0_SV/recipes/DeepASV/results/base_model_tv2026_ft/ckpt_0031_12000item.pth
+# pretrained_model: /app/datasets/vpc/vpc26test/multilantest/STL/w2v2bert/satge2-sstc-multivc/asv_anon/ckpt_epoch_20.pth
+# pretrained_wavlm_model: exp/asv_ssl/WavLM-Large.pt
+lr: 0.0001
+epochs: 14
+batch_size: 128
+num_workers: 10
+num_utt: ALL
+num_utt_per_spk: ALL
+utt_selection: spk-diverse-sess
+num_spk: ALL
+out_n_neurons: 6020 
+retrain: true
+
+# -----------------
+# Paths required by SpeechBrain preparation scripts
+# -----------------
+data_folder: !ref <train_data_dir>
+output_folder: !ref <model_dir>
+save_folder: !ref <output_folder>/save
+train_log: !ref <output_folder>/train_log.txt
+sample_rate: 16000
+train_annotation: !ref <save_folder>/train.csv
+valid_annotation: !ref <save_folder>/dev.csv
+max_valid_dur: 60
+use_amp: true
+
+# -----------------
+# DeepASV Model Parameters (from DeepASV Base Model config)
+# -----------------
+embd_dim: 256
+
+peft_config: !apply:deeplab.pretrained.audio2vector.api.create_lora_config
+    model_type: 'w2v-bert'
+    r: 64
+    lora_alpha: 128
+    target_modules: ["linear_q", "linear_v"]
+    lora_dropout: 0.0
+    bias: 'none'
+
+spk_model: !new:local.spk_model.Audio2Vec_based_Adapter
+    model_name: 'facebook/w2v-bert-2.0'
+    frozen_encoder: true     # Or false based on fine-tuning preferences
+    bnb_config: null
+    peft_config: !ref <peft_config>
+    encoder_config: 'config_tea.json'
+    n_mfa_layers: -1
+    pooling_layer: 'ASP' 
+    embd_dim: !ref <embd_dim> 
+    adapter_dim: 128
+    dropout: 0.0
+
+classifier: !new:local.spk_classifier.ArcFace
+    in_features: !ref <embd_dim>
+    out_features: !ref <out_n_neurons>
+    s: 32
+    m: 0.2
+
+modules:
+    spk_model: !ref <spk_model>
+    classifier: !ref <classifier>
+
+# -----------------
+# Training Options for SpeechBrain 
+# -----------------
+epoch_counter: !new:speechbrain.utils.epoch_loop.EpochCounter
+    limit: !ref <epochs>
+
+opt_class: !name:torch.optim.AdamW
+    lr: !ref <lr>
+    weight_decay: 0.0001
+
+# lr_annealing: !new:speechbrain.nnet.schedulers.LinearScheduler
+#     initial_value: !ref <lr>
+#     final_value: 0.00001
+#     epoch_count: !ref <epochs>
+lr_annealing: !new:speechbrain.nnet.schedulers.CyclicLRScheduler
+    base_lr: 0.00000001
+    max_lr: 0.01
+    step_size: 65000
+
+train_logger: !new:speechbrain.utils.train_logger.FileTrainLogger
+    save_file: !ref <train_log>
+
+error_stats: !name:speechbrain.utils.metric_stats.MetricStats
+    metric: !name:speechbrain.nnet.losses.classification_error
+        reduction: batch
+
+checkpointer: !new:speechbrain.utils.checkpoints.Checkpointer
+    checkpoints_dir: !ref <save_folder>
+    recoverables:
+        counter: !ref <epoch_counter>
+
+# DataLoader parameters
+dataloader_options:
+    batch_size: !ref <batch_size>
+    num_workers: !ref <num_workers>
+    shuffle: True
+    drop_last: False
+
+# Augmenter: Combines previously defined augmentations to perform data augmentation
+wav_augment: !new:speechbrain.augment.augmenter.Augmenter
+    parallel_augment: False
+    concat_original: False
+    min_augmentations: 4
+    max_augmentations: 4
+    augment_prob: 1.0
+    augmentations: [
+        !ref <drop_freq>,
+        !ref <drop_chunk>]
+
+# Time drop: randomly drops a number of temporal chunks.
+drop_chunk: !new:speechbrain.augment.time_domain.DropChunk
+    drop_length_low: 1000
+    drop_length_high: 2000
+    drop_count_low: 1
+    drop_count_high: 5
+
+# Frequency drop: randomly drops a number of frequency bands to zero.
+drop_freq: !new:speechbrain.augment.time_domain.DropFreq
+    drop_freq_low: 0
+    drop_freq_high: 1
+    drop_freq_count_low: 1
+    drop_freq_count_high: 3
+    drop_freq_width: 0.05
+
+# We map sentence length to generic seg_dur expected by library
+sentence_len: 3.0
+utt_selected_ways: !ref <utt_selection>
+skip_prep: False

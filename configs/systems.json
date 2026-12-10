@@ -1,0 +1,21 @@
+{
+  "select": "all",
+  "track1": [
+    {"id": "T3", "suffix": "T3", "source_suffix": "voxcpm2_vd_nano_official_whisperntmin_e2v_sadneu_mix_v1"},
+    {"id": "T24", "suffix": "T24", "source_suffix": "ensemble2"},
+    {"id": "T7", "suffix": "T7", "source_suffix": "emotts_variant"},
+    {"id": "B5", "suffix": "B5", "source_suffix": "B5"},
+    {"id": "T1", "suffix": "T1", "source_suffix": "asrbn_b5_FAR_CAP_DSF"},
+    {"id": "T13", "suffix": "T13", "source_suffix": "adv_ep170_anon"},
+    {"id": "T23", "suffix": "T23", "source_suffix": "smooth21"}
+  ],
+  "track2": [
+    {"id": "BM3", "suffix": "BM3", "source_suffix": "BM3"},
+    {"id": "T3", "suffix": "T3", "source_suffix": "voxcpm2_vd_track2_submit_v1"},
+    {"id": "T7", "suffix": "T7", "source_suffix": "emotts_variant"},
+    {"id": "T24", "suffix": "T24", "source_suffix": "voxcpm2_nanovllm_emosim_top50"}
+  ],
+  "track2_epochs": {"en": 4, "de": 10, "es": 10, "fr": 10},
+  "track2_train": {"en": "english", "de": "german", "es": "spanish", "fr": "french"},
+  "track2_speakers": {"en": 3930, "de": 176, "es": 86, "fr": 142}
+}
