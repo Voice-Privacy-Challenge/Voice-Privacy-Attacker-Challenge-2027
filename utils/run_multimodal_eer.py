@@ -5,9 +5,9 @@ Each score is z-normalized with the development-set mean and standard
 deviation. Logistic regression is fit on the development labels and applied
 unchanged to the evaluation trials.
 
-The unweighted fit is the fusion described for the baseline. The
-class-balanced fit is the Track 2 column reported in the article, which
-differs slightly from that unweighted fit.
+The class-balanced fit (class_weight="balanced") is the baseline fusion and
+gives the Multimodal columns of Tables 2 and 3 in the evaluation plan. The
+unweighted fit is also reported, for comparison only.
 """
 
 from __future__ import annotations
@@ -26,15 +26,15 @@ from sklearn.preprocessing import StandardScaler
 ROOT = Path(__file__).resolve().parent
 SYSTEMS = json.loads((ROOT / "configs" / "systems.json").read_text())
 
-# Article Table 2 uses the unweighted fit. Table 3 Full uses the balanced fit.
+# Tables 2 and 3 (Full) of the evaluation plan use the class-balanced fit.
 EXPECTED = {
-    ("1", "T3", ""): (43.43, 34.80, 34.30, None),
-    ("1", "T24", ""): (36.11, 34.80, 33.98, None),
-    ("1", "T7", ""): (31.08, 34.80, 31.09, None),
-    ("1", "B5", ""): (17.05, 34.80, 17.03, None),
-    ("1", "T1", ""): (17.35, 34.80, 17.37, None),
-    ("1", "T13", ""): (8.73, 34.80, 8.61, None),
-    ("1", "T23", ""): (19.46, 34.80, 19.25, None),
+    ("1", "T3", ""): (43.43, 34.80, None, 34.10),
+    ("1", "T24", ""): (36.11, 34.80, None, 33.90),
+    ("1", "T7", ""): (31.08, 34.80, None, 31.29),
+    ("1", "B5", ""): (17.05, 34.80, None, 17.05),
+    ("1", "T1", ""): (17.35, 34.80, None, 17.25),
+    ("1", "T13", ""): (8.73, 34.80, None, 8.63),
+    ("1", "T23", ""): (19.46, 34.80, None, 19.15),
     ("2", "BM3", "en"): (20.39, 19.11, None, 15.88),
     ("2", "T3", "en"): (17.67, 19.11, None, 13.56),
     ("2", "T7", "en"): (26.39, 19.11, None, 16.72),
@@ -245,7 +245,7 @@ def main():
         plain = fuse(dev, test, balanced=False)
         balanced = fuse(dev, test, balanced=True)
         expected = EXPECTED[(track, system["id"], lang)]
-        expected_multi = expected[2] if track == "1" else expected[3]
+        expected_multi = expected[3]
         row = (
             f"{track}\t{system['id']}\t{lang or 'en'}\t{acoustic:.2f}\t{content:.2f}\t"
             f"{plain:.2f}\t{balanced:.2f}\t{expected[0]:.2f}\t{expected[1]:.2f}\t{expected_multi:.2f}"

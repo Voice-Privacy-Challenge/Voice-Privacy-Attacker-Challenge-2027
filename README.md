@@ -55,9 +55,9 @@ The BGE encoder `BAAI/bge-m3` (revision `5617a9f`) is downloaded on the first co
 
 1. **Acoustic EER.** `run_acoustic_eer.py` scores anon–anon trials with the semi-informed WavLM-ECAPA attacker. Track 1 uses one English model. Saved embeddings are reused.
 2. **Content EER.** `run_content_eer.py` scores the same trials. `TEXT=ref` uses the reference transcripts once for the track. `TEXT=asr` uses each system's anonymized enrollment and trial transcripts.
-3. **Multimodal EER.** `run_multimodal_eer.py` z-normalizes the acoustic and content scores with development-set means and standard deviations, fits logistic regression on the official development labels, and applies those weights to the evaluation trials.
+3. **Multimodal EER.** `run_multimodal_eer.py` z-normalizes the acoustic and content scores with development-set means and standard deviations, fits class-balanced logistic regression on the official development labels, and applies those weights to the evaluation trials.
 
-`results/track1/article_eer.tsv` keeps both fusion fits. `multimodal` is unweighted logistic regression, which is the baseline in Section 2.5 and the Track 1 column in Table 2. `multimodal_balanced` uses `class_weight='balanced'`.
+`results/track1/article_eer.tsv` keeps both fusion fits. `multimodal_balanced` uses `class_weight='balanced'` and is the baseline fusion: it is the Track 1 column in Table 2 of the evaluation plan. `multimodal` is unweighted logistic regression, reported for comparison only.
 
 `SKIP_ACOUSTIC=1` or `SKIP_CONTENT=1` skips a stage that has already been run. `GPU_IDS` selects the device (default `0`).
 
