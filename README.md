@@ -126,30 +126,33 @@ Please see the [results folder](./results/track2):
 
 ## Required disk space
 
-| Archive | Download (GiB) | Unpacked (GiB) |
+| Archive | Download (GB) | Unpacked (GB) |
 |---|---:|---:|
 | `common` (always downloaded) | 0.9 | – |
 | **Track 1** | | |
-| `track1_T3` | 33.1 | 39 |
-| `track1_T24` | 33.0 | 33 |
-| `track1_T7` | 31.6 | 40 |
-| `track1_B5` | 34.0 | 41 |
-| `track1_T1` | 34.2 | 41 |
-| `track1_T13` | 33.1 | 98 |
-| `track1_T23` | 38.0 | 41 |
-| Track 1 total | **237** | **333** |
+| `track1_T3` | 35.6 | 42 |
+| `track1_T24` | 35.5 | 35 |
+| `track1_T7` | 34.0 | 43 |
+| `track1_B5` | 36.5 | 44 |
+| `track1_T1` | 36.7 | 44 |
+| `track1_T13` | 35.5 | 105 |
+| `track1_T23` | 40.8 | 44 |
+| Track 1 total | **255** | **357** |
 | **Track 2** | | |
-| `track2_BM3` | 19.0 | 20 |
-| `track2_T3` | 21.4 | 22 |
-| `track2_T7` | 21.9 | 24 |
-| `track2_T24` | 51.9 | 66 |
-| Track 2 total | **114** | **132** |
-| **All systems** | **353** | **465** |
+| `track2_BM3` | 20.5 | 21 |
+| `track2_T3` | 23.0 | 24 |
+| `track2_T7` | 23.5 | 26 |
+| `track2_T24` | 55.8 | 71 |
+| Track 2 total | **123** | **142** |
+| **All systems** | **379** | **499** |
 
-Running the full evaluation (both tracks) adds about 32 GiB in `exp/` (models, embeddings, transcripts and scores).
+Running the full evaluation (both tracks) adds about 34 GB in `exp/` (models, embeddings, transcripts and scores).
 
-**Total disk space for everything: about 850 GiB**, of which 353 GiB are the archives kept in `downloads/`. The archives are **not** deleted after unpacking. Once everything is unpacked, you can delete them yourself to bring this down to about 500 GiB.
+**Total disk space for everything: about 910 GB**, of which 379 GB are the archives kept in `downloads/`. 
+The archives are **not** deleted after unpacking. 
+Once everything is unpacked, you can delete them yourself to bring this down to about 530 GB.
 
+To download only some systems, see the `"select"` options above. 
 
 ## License
 
