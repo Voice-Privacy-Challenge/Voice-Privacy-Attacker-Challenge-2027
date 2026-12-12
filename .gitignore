@@ -1,0 +1,26 @@
+# Environment created by 00_install.sh
+venv/
+.micromamba/
+env.sh
+.done-*
+.pip_constraints.txt
+
+# Downloaded archives and unpacked data (01_download.sh)
+downloads/
+data/
+corpora/
+
+# Models, embeddings, transcripts and scores written by a run
+exp/
+
+# Result tables written by a new run
+# (the reference tables in results/track1 and results/track2 stay in git)
+results/article_eer*.tsv
+
+# Python cache and cluster job logs
+__pycache__/
+*.py[cod]
+OAR.*
+
+# Local patches
+*.patch
