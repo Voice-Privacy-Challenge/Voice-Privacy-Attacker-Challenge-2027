@@ -124,6 +124,33 @@ Please see the [results folder](./results/track2):
 
 `./02_run_evaluation.sh` runs both tracks, then writes the combined `results/article_eer.tsv`. The last three columns are the test EERs printed in the article. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`.
 
+## Required disk space
+
+| Archive | Download (GiB) | Unpacked (GiB) |
+|---|---:|---:|
+| `common` (always downloaded) | 0.9 | – |
+| **Track 1** | | |
+| `track1_T3` | 33.1 | 39 |
+| `track1_T24` | 33.0 | 33 |
+| `track1_T7` | 31.6 | 40 |
+| `track1_B5` | 34.0 | 41 |
+| `track1_T1` | 34.2 | 41 |
+| `track1_T13` | 33.1 | 98 |
+| `track1_T23` | 38.0 | 41 |
+| Track 1 total | **237** | **333** |
+| **Track 2** | | |
+| `track2_BM3` | 19.0 | 20 |
+| `track2_T3` | 21.4 | 22 |
+| `track2_T7` | 21.9 | 24 |
+| `track2_T24` | 51.9 | 66 |
+| Track 2 total | **114** | **132** |
+| **All systems** | **353** | **465** |
+
+Running the full evaluation (both tracks) adds about 32 GiB in `exp/` (models, embeddings, transcripts and scores).
+
+**Total disk space for everything: about 850 GiB**, of which 353 GiB are the archives kept in `downloads/`. The archives are **not** deleted after unpacking. Once everything is unpacked, you can delete them yourself to bring this down to about 500 GiB.
+
+
 ## License
 
 Copyright (C) 2026
