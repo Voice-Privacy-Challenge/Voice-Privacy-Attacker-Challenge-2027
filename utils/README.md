@@ -2,7 +2,7 @@
 
 Acoustic, content, and multimodal attackers for the anonymization systems in the article. Anonymization itself is not part of this recipe. The evaluation follows the VoicePrivacy 2026 layout: install, download, then run.
 
-The numbers reproduced here are the **official full trial lists** in Tables 2 and 3. Enrollment and trial audio are both anonymized. By default, content scores use original reference transcripts and the BGE attacker from [Voice-Privacy-Challenge-2026@e1bf9c9](https://github.com/Voice-Privacy-Challenge/Voice-Privacy-Challenge-2026/commit/e1bf9c982348ff78e3694a27a0e358c728281a49). `TEXT=asr` scores the ASR transcripts of the anonymized enrollment and trial speech instead. The cross-recording lists are a separate Track 2 protocol. `02_run_evaluation.sh` scores the full lists only. `./02_run_cross_recording_track2.sh` reads `trials_cross`, rebuilds enrollment from source recordings, and applies the Full development fusion unchanged.
+The numbers reproduced here are the **official full trial lists** in Tables 2 and 3. Enrollment and trial audio are both anonymized. By default, content scores use ASR transcripts of anonymized enrollment and trial audio and the BGE attacker from [Voice-Privacy-Challenge-2026@e1bf9c9](https://github.com/Voice-Privacy-Challenge/Voice-Privacy-Challenge-2026/commit/e1bf9c982348ff78e3694a27a0e358c728281a49). `TEXT=asr` is the default. The cross-recording lists are a separate Track 2 protocol. `02_run_evaluation.sh` scores the full lists only. `./02_run_cross_recording_track2.sh` reads `trials_cross`, rebuilds enrollment from source recordings, and applies the Full development fusion unchanged.
 
 ## Systems
 
@@ -52,22 +52,25 @@ If a fine-tuned checkpoint is absent, `02_run_evaluation.sh` trains it on this d
 The three stages are:
 
 1. **Acoustic EER.** `run_acoustic_eer.py` scores anon–anon trials with the semi-informed WavLM-ECAPA attacker. Track 1 uses one English model. Track 2 uses a separate model per language (4 epochs for English, 10 for German, Spanish, and French). Saved embeddings are reused.
-2. **Content EER.** `run_content_eer.py` scores the same trials. `TEXT=ref` (the default) uses reference transcripts, once per track. `TEXT=asr` uses each system's anonymized enrollment and trial transcripts, once per system.
+2. **Content EER.** `run_content_eer.py` scores the same trials. `TEXT=asr` is the default and uses each system's anonymized enrollment and trial transcripts, once per system.
 3. **Multimodal EER.** `run_multimodal_eer.py` z-normalizes the acoustic and content scores with development-set means and standard deviations, fits logistic regression on the official development labels, and applies those weights to the evaluation trials.
 
-`results/article_eer.tsv` has both fusion fits. `multimodal` is unweighted logistic regression, which is the baseline in Section 2.5 and the Track 1 column in Table 2. `multimodal_balanced` uses `class_weight='balanced'`, which is the Track 2 column in Table 3.
+`results/article_eer.tsv` has both fusion fits. `multimodal_balanced` uses `class_weight='balanced'` and is the baseline for both tracks. `multimodal` is unweighted logistic regression, reported for comparison only.
 
-`SKIP_ACOUSTIC=1` or `SKIP_CONTENT=1` skips a stage that has already been run. `GPU_IDS` selects the device (default `0`).
+`SKIP_ACOUSTIC=1` or `SKIP_CONTENT=1` skips a stage that has already been run. On the first run, do not skip either stage: fusion needs the generated scores and embeddings. Run Track 2 evaluation before cross-recording; missing acoustic embeddings cause cross-recording to fail without writing a summary. `GPU_IDS` selects the device (default `0`).
 
 A single system can be run on its own:
 
 ```bash
-python run_acoustic_eer.py --config configs/track2/eval_post_en.yaml \
-  --overwrite '{"anon_data_suffix": "_BM3"}'
-python run_content_eer.py --config configs/track2/eval_text.yaml
-python run_multimodal_eer.py
+./02_run_evaluation_track2.sh BM3
 ```
 
 ## Results
 
 Summary files are written to `exp/results_summary/`. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`. Each track writes `results/article_eer_track1.tsv` or `results/article_eer_track2.tsv`. `./02_run_evaluation.sh` also writes the combined `results/article_eer.tsv`. The last three columns are the test EERs printed in the article.
+
+Both tracks default to `TEXT=asr`: content scoring uses ASR text from anonymized enrollment and trial audio (`asr_anon`) on both sides. Content EER is reported per system and, for Track 2, per language.
+
+Explicitly selecting `TEXT=ref` uses reference text on both sides and the corresponding benchmark values. ASR remains the default. The default summary filename gains a `_ref` suffix for this optional condition; an explicit Python `--output` path is used as given.
+
+The download script checks enrollment and trial ASR text for all selected systems, including previously unpacked systems. If files are missing, it reports their paths and asks for updated archives; it does not automatically replace cached archives.

@@ -4,7 +4,7 @@
 # configs/systems.json "select" chooses the system. An argument overrides it:
 #   ./02_run_cross_recording_track2.sh
 #   ./02_run_cross_recording_track2.sh T24
-# TEXT=ref (default) or TEXT=asr. TEXT=asr reads anonymized enrollment and trial transcripts.
+# TEXT=asr (default) uses ASR text from anonymized enrollment and trial audio.
 set -euo pipefail
 cd "$(dirname "$0")"
 set +u
@@ -16,7 +16,7 @@ else
   exit 1
 fi
 set -u
-text=${TEXT:-ref}
+text=${TEXT:-asr}
 case "$text" in
   ref) text_mode=ref ;;
   asr|asr_anon) text_mode=asr_anon ;;

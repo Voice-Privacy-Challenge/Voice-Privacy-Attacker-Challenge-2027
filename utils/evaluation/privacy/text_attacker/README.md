@@ -39,15 +39,13 @@ Install the recipe and download the data of the track as described in the main [
 # download the five heads (13 MB) to exp/text_attacker/heads/
 ./01_download_text_attacker.sh
 
-# reference transcripts
-python run_content_eer.py --config configs/track1/eval_text.yaml
-python run_content_eer.py --config configs/track2/eval_text.yaml
+# ASR text from anonymized enrollment and trial audio, per system
+./02_run_evaluation_track1.sh
+./02_run_evaluation_track2.sh
 
-# an anonymization system: run anonymization and evaluation first (the ASR evaluation writes the transcripts), e.g.
-./02_run_track1.sh configs/track1/anon_mcadams.yaml
-# then
+# content only, for a selected system
 python run_content_eer.py --config configs/track1/eval_text.yaml \
-    --overwrite '{"anon_data_suffix": "_mcadams", "trial_text": ["ref", "asr_orig", "asr_anon"]}'
+    --overwrite '{"anon_data_suffix": "_T24"}'
 ```
 
 The encoder is downloaded from the Hugging Face hub on first use (2.2 GB). To use a local copy, set
@@ -59,28 +57,18 @@ Use `run_content_eer.py`. Content EER is separate from `run_acoustic_eer.py`.
 
 ## Attack conditions
 
-The enrollment data are always original: the reference transcripts of the enrollment utterances. The trial text is
-one of:
+Both tracks default to ASR text from anonymized audio on **both enrollment and trial sides**
+(`enroll_text: asr_anon`, `trial_text: [asr_anon]`). The runners use `TEXT=asr` by default
+and evaluate each anonymization system separately. Content EER is therefore reported per system
+(and per language for Track 2).
 
-| `trial_text` | Trial transcripts | Read from |
-|---|---|---|
-| `ref` | reference transcripts of the original trial utterances | `data/<dataset>_trials_mixed/text` |
-| `asr_orig` | ASR transcripts of the original trial utterances | `<asr_text_dir>/<dataset>_asr/text` |
-| `asr_anon` | ASR transcripts of the anonymized trial utterances | `<asr_text_dir>/<dataset>_asr<anon_data_suffix>/text` |
-
-The ASR transcripts are the ones written by an ASR evaluation (the utility metric WER, on
-the trials part), so that evaluation has to
-be run before `asr_orig` and `asr_anon` are available. The config evaluates `ref` only (`trial_text: [ref]`); the
-other conditions are added as in the command above.
-
-`ref` is what this attacker obtains when it knows exactly what was said. It is not a bound: ASR transcripts can give
-a lower EER (the Track 2 heads were trained on Whisper transcripts), and a stronger text attacker could do better.
-`asr_anon` uses the anonymized speech on the trial side only. For an anonymization system that keeps the linguistic
-content intact, the `asr_anon` EER is expected to be close to the `asr_orig` EER; `ref` can differ from both.
+ASR transcripts must be available for both sides before running the content attacker:
+`<asr_text_dir>/<dataset>_enrolls_asr<anon_data_suffix>/text` and
+`<asr_text_dir>/<dataset>_asr<anon_data_suffix>/text`.
 
 ASR transcripts are brought to the text convention of the head's training data (`hyp_norm: head`): upper case
 letters and apostrophes for `libri`, lower case letters, apostrophes and hyphens for the Track 2 heads. Digits are
-removed. Reference transcripts are used as they are. An empty transcript is scored (as the text ".") and not skipped.
+removed. An empty transcript is scored (as the text ".") and not skipped.
 
 ## Output
 
@@ -92,12 +80,20 @@ exp/text_attacker/results/<track>/
     cosine_out/emb_text/<directory>/utt-level/    stored embeddings
 ```
 
-The trial text directory is `<dataset>_trials_mixed` for `ref`, `<dataset>_asr` for `asr_orig` and
-`<dataset>_asr<anon_data_suffix>` for `asr_anon`, e.g. `libri_dev_enrolls-libri_dev_asr_mcadams`. Columns of the csv:
+The default score directory is
+`<dataset>_enrolls_asr<anon_data_suffix>-<dataset>_asr<anon_data_suffix>`,
+e.g. `libri_dev_enrolls_asr_T24-libri_dev_asr_T24`. Columns of the csv:
 the row index, then `dataset, split, gender, trial_text, EER`. Nothing is written to `data/`, to the ASV, ASR or SER result
 directories, or to `exp/results_summary` (`result_for_rank`, `result_for_submission`).
 
-## Reference results
+## Current ASR-text results
+
+The per-system results are in [Track 1](../../../results/track1/article_eer.tsv),
+[Track 2 Full](../../../results/track2/article_eer.tsv), and
+[Track 2 cross-recording](../../../results/track2/article_eer_cross.tsv).
+These use anonymized ASR text on both sides and class-balanced fusion.
+
+## Historical head validation
 
 EER (%) of the released heads on reference transcripts, official trial lists of September 1, 2026
 ([reference/eer_reference.tsv](reference/eer_reference.tsv)):

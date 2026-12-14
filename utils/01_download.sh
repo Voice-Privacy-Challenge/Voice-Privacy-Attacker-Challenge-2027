@@ -115,4 +115,29 @@ want track2_T3 && unpack track2_T3 data/train_english_T3/wav.scp exp/asv_anon_tr
 want track2_T7 && unpack track2_T7 data/train_english_T7/wav.scp exp/asv_anon_track2_4_en_T7/results_T7.csv
 want track2_T24 && unpack track2_T24 data/train_english_T24/wav.scp exp/asv_anon_track2_4_en_T24/results_T24.csv
 
+# Old extraction stamps do not guarantee that both ASR sides are present.
+python3 - "$SELECT" << 'PY_CHECK_ASR'
+import sys
+from pathlib import Path
+sys.path.insert(0, "scripts")
+from selected_systems import selection
+track1, track2 = selection(sys.argv[1] or None)
+missing = []
+for systems, languages, base in (
+    (track1, ("libri",), Path("exp/asr")),
+    (track2, ("en", "de", "es", "fr"), Path("exp/openai/whisper-large-v3")),
+):
+    for system in systems:
+        for language in languages:
+            for split in ("dev", "test"):
+                for side in ("enrolls_asr", "asr"):
+                    path = base / f"{language}_{split}_{side}_{system['suffix']}" / "text"
+                    if not path.is_file():
+                        missing.append(str(path))
+if missing:
+    sys.exit("Missing ASR transcripts:\n" + "\n".join(missing) +
+             "\nInstall updated system archives containing both enrollment and trial ASR text before evaluation. "
+             "Existing download caches and extraction stamps do not verify these files.")
+PY_CHECK_ASR
+
 echo "Download finished."

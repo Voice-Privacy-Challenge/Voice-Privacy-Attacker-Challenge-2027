@@ -4,7 +4,7 @@
 # An argument overrides that setting:
 #   ./02_run_evaluation_track1.sh T24
 # SKIP_ACOUSTIC=1 or SKIP_CONTENT=1 skips that stage. Existing checkpoints are not retrained.
-# TEXT=ref (default) scores reference transcripts. TEXT=asr scores anonymized ASR transcripts.
+# TEXT=asr (default) uses ASR text from anonymized enrollment and trial audio.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -64,7 +64,7 @@ for system in chosen:
 PY
 fi
 
-text=${TEXT:-ref}
+text=${TEXT:-asr}
 case "$text" in
   ref) text_mode=ref ;;
   asr|asr_anon) text_mode=asr_anon ;;
@@ -73,7 +73,8 @@ esac
 
 if [ "${SKIP_CONTENT:-0}" != 1 ]; then
   if [ "$text_mode" = ref ]; then
-    python3 run_content_eer.py --config configs/track1/eval_text.yaml --gpu_ids "$gpu"
+    python3 run_content_eer.py --config configs/track1/eval_text.yaml --gpu_ids "$gpu" \
+      --overwrite '{"anon_data_suffix": "", "enroll_text": "ref", "trial_text": ["ref"]}'
   else
     SELECT_OVERRIDE="$teamid" GPU="$gpu" python3 - << 'PY'
 import json, subprocess, os, sys

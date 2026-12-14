@@ -34,8 +34,29 @@ elif (_local_corpora / "en" / "dev" / "segments.txt").is_file():
 else:
     CORPORA = VPC / "corpora"
 
-# Table 3 cross-recording test EER. Multimodal is the balanced Full-dev fit.
+# ASR-text benchmark for Table 3 cross-recording. Multimodal uses the balanced Full-dev fit.
 EXPECTED = {
+    ('BM3', 'en'): (27.88, 30.87, 27.23),
+    ('T3', 'en'): (22.41, 30.61, 22.30),
+    ('T7', 'en'): (30.82, 31.06, 27.41),
+    ('T24', 'en'): (45.72, 30.26, 29.90),
+    ('BM3', 'de'): (49.41, 40.44, 40.11),
+    ('T3', 'de'): (38.85, 39.04, 37.07),
+    ('T7', 'de'): (42.23, 40.04, 38.52),
+    ('T24', 'de'): (43.34, 40.11, 39.52),
+    ('BM3', 'es'): (46.56, 38.76, 38.72),
+    ('T3', 'es'): (33.90, 37.86, 31.90),
+    ('T7', 'es'): (44.54, 38.75, 37.19),
+    ('T24', 'es'): (45.65, 37.73, 37.16),
+    ('BM3', 'fr'): (47.21, 33.28, 33.26),
+    ('T3', 'fr'): (35.72, 33.08, 28.88),
+    ('T7', 'fr'): (39.14, 32.24, 28.37),
+    ('T24', 'fr'): (44.81, 32.81, 32.17),
+}
+
+
+# Benchmark for the explicitly selected reference-text condition.
+EXPECTED_REF = {
     ("BM3", "en"): (27.88, 30.52, 27.17),
     ("T3", "en"): (22.41, 30.52, 22.29),
     ("T7", "en"): (30.82, 30.52, 27.42),
@@ -53,7 +74,6 @@ EXPECTED = {
     ("T7", "fr"): (39.14, 31.08, 27.01),
     ("T24", "fr"): (44.81, 31.08, 30.51),
 }
-
 
 def read_utt2spk(path: Path) -> dict[str, str]:
     mapping = {}
@@ -219,9 +239,12 @@ def eer_of(scores, labels):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--system", default=None, help="team id, for example T24")
-    parser.add_argument("--text", choices=("ref", "asr_anon"), default="ref")
-    parser.add_argument("--output", default="results/article_eer_track2_cross.tsv")
+    parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
+    parser.add_argument("--output", default=None)
     args = parser.parse_args()
+    if args.output is None:
+        mode_suffix = "_ref" if args.text == "ref" else ""
+        args.output = f"results/article_eer_track2_cross{mode_suffix}.tsv"
     if args.system:
         chosen = [s for s in SYSTEMS["track2"] if args.system in (s["id"], s["suffix"])]
         if not chosen:
@@ -255,8 +278,11 @@ def main():
             try:
                 vectors = acoustic_pool(model, lang, "test", suffix)
             except FileNotFoundError as exc:
-                print(f"2\t{system['id']}\t{lang}\tskipped\tmissing embeddings\t{exc}", flush=True)
-                continue
+                raise SystemExit(
+                    f"Missing acoustic embeddings for {system['id']} ({lang}): {exc}. "
+                    f"Run ./02_run_evaluation_track2.sh {system['id']} without skipping stages first. "
+                    "No summary was written."
+                ) from exc
             test_acoustic = cosine_scores(vectors, test_enroll, test_labels)
             acoustic = eer_of(test_acoustic, test_labels)
             if args.text == "asr_anon":
@@ -267,7 +293,7 @@ def main():
             full_dev = full.split_arrays("2", system, lang, "dev", args.text)
             scaler, classifier = fit_balanced(full_dev)
             multimodal = apply_fusion(scaler, classifier, test_acoustic, content_scores, test_labels)
-            expected = EXPECTED[(system["id"], lang)]
+            expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(system["id"], lang)]
             row = (
                 f"2\t{system['id']}\t{lang}\t{acoustic:.2f}\t{content:.2f}\t{multimodal:.2f}\t"
                 f"{expected[0]:.2f}\t{expected[1]:.2f}\t{expected[2]:.2f}"

@@ -15,7 +15,14 @@ exp/
 
 # Result tables written by a new run
 # (the reference tables in results/track1 and results/track2 stay in git)
-results/article_eer*.tsv
+/results/*
+!/results/track1/
+!/results/track2/
+/results/track1/*
+/results/track2/*
+!/results/track1/article_eer.tsv
+!/results/track2/article_eer.tsv
+!/results/track2/article_eer_cross.tsv
 
 # Python cache and cluster job logs
 __pycache__/
@@ -24,3 +31,14 @@ OAR.*
 
 # Local patches
 *.patch
+
+# Local run logs and test/tool caches
+/logs/
+*.log
+nohup.out
+slurm-*.out
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

@@ -4,8 +4,8 @@ track: track2
 
 anon_data_suffix: '' # suffix of the anonymized data, e.g. _mcadams; needed for the trial text asr_anon
 
-trial_text: [ref] # ref, asr_orig, asr_anon; asr_* needs transcripts from an ASR evaluation
-enroll_text: ref # ref or asr_anon; asr_anon reads anonymized enrollment transcripts
+trial_text: [asr_anon] # ref, asr_orig, asr_anon; asr_* needs transcripts from an ASR evaluation
+enroll_text: asr_anon # ref or asr_anon; asr_anon reads anonymized enrollment transcripts
 
 text_backbone: BAAI/bge-m3 # Hugging Face model id or local directory
 

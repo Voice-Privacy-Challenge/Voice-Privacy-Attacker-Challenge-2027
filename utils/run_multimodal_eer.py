@@ -26,8 +26,36 @@ from sklearn.preprocessing import StandardScaler
 ROOT = Path(__file__).resolve().parent
 SYSTEMS = json.loads((ROOT / "configs" / "systems.json").read_text())
 
-# Tables 2 and 3 (Full) of the evaluation plan use the class-balanced fit.
+# ASR-text benchmark for Tables 2 and 3 (Full), using the class-balanced fit.
 EXPECTED = {
+    ('1', 'T3', ''): (43.43, 34.60, None, 34.20),
+    ('1', 'T24', ''): (36.11, 34.83, None, 33.81),
+    ('1', 'T7', ''): (31.08, 34.70, None, 30.99),
+    ('1', 'B5', ''): (17.05, 34.80, None, 17.06),
+    ('1', 'T1', ''): (17.35, 35.11, None, 17.25),
+    ('1', 'T13', ''): (8.73, 34.60, None, 8.54),
+    ('1', 'T23', ''): (19.46, 35.10, None, 19.25),
+    ('2', 'BM3', 'en'): (20.40, 20.09, None, 16.50),
+    ('2', 'BM3', 'de'): (46.05, 27.61, None, 27.47),
+    ('2', 'BM3', 'es'): (45.92, 28.22, None, 28.06),
+    ('2', 'BM3', 'fr'): (46.25, 27.75, None, 27.75),
+    ('2', 'T3', 'en'): (17.67, 19.58, None, 13.59),
+    ('2', 'T3', 'de'): (36.03, 26.87, None, 24.61),
+    ('2', 'T3', 'es'): (34.95, 27.42, None, 24.54),
+    ('2', 'T3', 'fr'): (35.93, 27.90, None, 25.41),
+    ('2', 'T7', 'en'): (26.39, 19.62, None, 16.98),
+    ('2', 'T7', 'de'): (37.61, 26.91, None, 25.20),
+    ('2', 'T7', 'es'): (39.96, 26.88, None, 25.58),
+    ('2', 'T7', 'fr'): (40.51, 27.31, None, 25.56),
+    ('2', 'T24', 'en'): (44.81, 20.02, None, 19.89),
+    ('2', 'T24', 'de'): (42.35, 26.46, None, 26.32),
+    ('2', 'T24', 'es'): (43.87, 26.62, None, 25.82),
+    ('2', 'T24', 'fr'): (44.55, 26.98, None, 26.44),
+}
+
+
+# Benchmark for the explicitly selected reference-text condition.
+EXPECTED_REF = {
     ("1", "T3", ""): (43.43, 34.80, None, 34.10),
     ("1", "T24", ""): (36.11, 34.80, None, 33.90),
     ("1", "T7", ""): (31.08, 34.80, None, 31.29),
@@ -52,7 +80,6 @@ EXPECTED = {
     ("2", "T7", "fr"): (40.51, 26.10, None, 24.14),
     ("2", "T24", "fr"): (44.55, 26.10, None, 25.70),
 }
-
 
 def eer_percent(positive, negative):
     positive = np.asarray(positive, dtype=np.float64)
@@ -163,7 +190,7 @@ def fuse(dev, test, balanced: bool):
     return eer_percent(fused[test[2] == 1], fused[test[2] == 0])
 
 
-def locations(track: str, system: dict, lang: str, split: str, text_mode: str = "ref"):
+def locations(track: str, system: dict, lang: str, split: str, text_mode: str = "asr_anon"):
     suffix = system["suffix"]
     if track == "1":
         model = ROOT / "exp" / f"asv_anon_{suffix}"
@@ -185,7 +212,7 @@ def locations(track: str, system: dict, lang: str, split: str, text_mode: str = 
     return model, enroll, trial, text, trials
 
 
-def split_arrays(track, system, lang, split, text_mode: str = "ref"):
+def split_arrays(track, system, lang, split, text_mode: str = "asr_anon"):
     model, enroll, trial, text_path, trial_path = locations(track, system, lang, split, text_mode)
     for path in (model, text_path, trial_path):
         if not path.exists():
@@ -222,7 +249,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--track", choices=("1", "2"))
     parser.add_argument("--system", default=None, help="team id, for example T24")
-    parser.add_argument("--text", choices=("ref", "asr_anon"), default="ref")
+    parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
     parser.add_argument("--output", default=None)
     args = parser.parse_args()
     if args.output is None:
@@ -232,6 +259,9 @@ def main():
             args.output = f"results/article_eer_track{args.track}_{args.system}.tsv"
         else:
             args.output = f"results/article_eer_track{args.track}.tsv"
+        if args.text == "ref":
+            output = Path(args.output)
+            args.output = str(output.with_name(output.stem + "_ref" + output.suffix))
     rows = ["track\tid\tlang\tacoustic\tcontent\tmultimodal\tmultimodal_balanced\texpected_acoustic\texpected_content\texpected_multimodal"]
     chosen = list(cells(args.track, args.system))
     if not chosen:
@@ -244,7 +274,7 @@ def main():
         content = eer_percent(test[1][test[2] == 1], test[1][test[2] == 0])
         plain = fuse(dev, test, balanced=False)
         balanced = fuse(dev, test, balanced=True)
-        expected = EXPECTED[(track, system["id"], lang)]
+        expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(track, system["id"], lang)]
         expected_multi = expected[3]
         row = (
             f"{track}\t{system['id']}\t{lang or 'en'}\t{acoustic:.2f}\t{content:.2f}\t"
