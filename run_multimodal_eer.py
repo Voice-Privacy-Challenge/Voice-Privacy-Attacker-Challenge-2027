@@ -176,7 +176,7 @@ def pack(acoustic, text, labels):
     )
 
 
-def fuse(dev, test, balanced: bool):
+def fuse(dev, test, balanced: bool, return_scores=False):
     scaler = StandardScaler()
     dev_norm = scaler.fit_transform(np.column_stack([dev[0], dev[1]]))
     test_norm = scaler.transform(np.column_stack([test[0], test[1]]))
@@ -188,7 +188,8 @@ def fuse(dev, test, balanced: bool):
     )
     classifier.fit(dev_norm, dev[2])
     fused = classifier.decision_function(test_norm)
-    return eer_percent(fused[test[2] == 1], fused[test[2] == 0])
+    eer = eer_percent(fused[test[2] == 1], fused[test[2] == 0])
+    return (eer, fused) if return_scores else eer
 
 
 def locations(track: str, system: dict, lang: str, split: str, text_mode: str = "asr_anon"):
@@ -263,6 +264,23 @@ def write_split_csv(directory, header, test_rows, dev_rows, text_mode, cross=Fal
             print(f"wrote {path}")
 
 
+def write_submission_scores(directory, track, system, lang, protocol, split,
+                            text_mode, labels, branches):
+    """Save baseline scores in trial order: enrollment ID, trial ID, score."""
+    out = (Path(directory) / text_mode / f"track{track}" / system /
+           (lang or "en") / protocol / split)
+    keys = list(labels)
+    for branch, values in branches.items():
+        values = np.asarray(values)
+        if values.shape != (len(keys),) or not np.isfinite(values).all():
+            raise ValueError(f"Invalid {branch} scores for {out}")
+    out.mkdir(parents=True, exist_ok=True)
+    for branch, values in branches.items():
+        with (out / f"{branch}.scores").open("w") as stream:
+            for (enroll, trial), value in zip(keys, values):
+                stream.write(f"{enroll} {trial} {float(value):.17g}\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--track", choices=("1", "2"))
@@ -270,6 +288,8 @@ def main():
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
     parser.add_argument("--csv-dir", default="results",
                         help="directory containing track1/ and track2/ dev/test CSVs")
+    parser.add_argument("--scores-dir", default="results/submission_scores",
+                        help="directory for per-pair submission scores")
     args = parser.parse_args()
     rows = ["track\tid\tlang\tacoustic\tcontent\tmultimodal\tmultimodal_balanced\texpected_acoustic\texpected_content\texpected_multimodal"]
     chosen = list(cells(args.track, args.system))
@@ -283,11 +303,17 @@ def main():
         acoustic = eer_percent(test[0][test[2] == 1], test[0][test[2] == 0])
         content = eer_percent(test[1][test[2] == 1], test[1][test[2] == 0])
         plain = fuse(dev, test, balanced=False)
-        balanced = fuse(dev, test, balanced=True)
+        balanced, test_fused = fuse(dev, test, balanced=True, return_scores=True)
         dev_acoustic = eer_percent(dev[0][dev[2] == 1], dev[0][dev[2] == 0])
         dev_content = eer_percent(dev[1][dev[2] == 1], dev[1][dev[2] == 0])
         dev_plain = fuse(dev, dev, balanced=False)
-        dev_balanced = fuse(dev, dev, balanced=True)
+        dev_balanced, dev_fused = fuse(dev, dev, balanced=True, return_scores=True)
+        for split, arrays, fused in (("dev", dev, dev_fused), ("test", test, test_fused)):
+            labels = load_trials(locations(track, system, lang, split, args.text)[-1])
+            write_submission_scores(
+                ROOT / args.scores_dir, track, system["id"], lang, "full", split,
+                args.text, labels,
+                {"acoustic": arrays[0], "content": arrays[1], "multimodal_balanced": fused})
         # No independent development benchmark is supplied; expected columns stay empty.
         dev_rows.append(
             f"{track}\t{system['id']}\t{lang or 'en'}\t{dev_acoustic:.2f}\t{dev_content:.2f}\t"

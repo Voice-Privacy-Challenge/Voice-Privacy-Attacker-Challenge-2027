@@ -79,6 +79,25 @@ The `expected_*` columns are empty for dev because no independent dev benchmark 
 
 Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. Only separate dev/test CSVs are written; no TSV or combined CSV summary is generated.
 
+## Preparing a submission
+
+The Full and cross-recording summary scripts save per-pair scores as well as EER CSVs. Scores are written under `results/submission_scores/asr_anon/track<id>/<system>/<language>/<protocol>/<split>/`, with `acoustic.scores`, `content.scores` and `multimodal_balanced.scores`. Each file has no header and three space-separated fields: `enrollment_speaker_id trial_utterance_id score`. Higher scores indicate the same speaker. The submitted baseline fusion is class-balanced; unweighted Full fusion remains a comparison EER only.
+
+After running evaluation, export all selected Full and cross-recording scores and package them:
+
+```bash
+source env.sh
+python run_multimodal_eer.py --csv-dir results/my_run
+python run_cross_recording_eer.py --csv-dir results/my_run
+python scripts/package_submission.py --team TEAM --attacker baseline
+```
+
+For a Track 1-only submission, omit the cross-recording command and pass `--track 1` to the packager. `--system` overrides `configs/systems.json` selection; use `--system all` to package all systems. Each entered Track 2 system must cover all four languages, both protocols and both splits. Subsets of target systems are allowed, but an overall track rank requires all target systems.
+
+The packager checks exact trial coverage, duplicate/extra pairs and finite scores, recomputes EERs from the submitted scores, and writes one `results/submissions/TEAM_baseline_asr_anon.tar.gz` with separate Track directories, per-track `eer.csv` files and a manifest. Existing archives are not overwritten; choose another `--output` for a new submission. These archives are generated locally, not uploaded automatically. `scripts/pack_systems.py` builds organizer data archives and is unrelated to submissions.
+
+The default `--branches acoustic content multimodal_balanced` packages the multimodal baseline and its two branches. A single-branch attacker can use `--branches acoustic` or `--branches content`; custom attackers must place their three-column scores in the same layout and list their final score and all separable branch names with `--branches`. Use the same `--scores-dir` for exporting and packaging a separate run. `--text ref` selects a separate, optional non-ranked condition; do not mix it with main-condition scores.
+
 ## Results
 
 Summary files are written to `exp/results_summary/`. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`. Results are written to the dev/test CSVs listed above. The `expected_*` columns contain test benchmark EERs and are empty for dev.

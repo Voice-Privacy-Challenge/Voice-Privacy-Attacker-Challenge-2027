@@ -217,7 +217,7 @@ def fit_balanced(dev):
     return scaler, classifier
 
 
-def apply_fusion(scaler, classifier, acoustic, content, labels):
+def apply_fusion(scaler, classifier, acoustic, content, labels, return_scores=False):
     keys = [key for key in labels if key in acoustic and key in content]
     if len(keys) != len(labels):
         raise KeyError(f"missing paired scores: {len(labels) - len(keys)}")
@@ -227,7 +227,8 @@ def apply_fusion(scaler, classifier, acoustic, content, labels):
     ])
     label = np.array([labels[key] for key in keys], dtype=np.int8)
     fused = classifier.decision_function(scaler.transform(features))
-    return full.eer_percent(fused[label == 1], fused[label == 0])
+    eer = full.eer_percent(fused[label == 1], fused[label == 0])
+    return (eer, fused) if return_scores else eer
 
 
 def eer_of(scores, labels):
@@ -242,6 +243,8 @@ def main():
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
     parser.add_argument("--csv-dir", default="results",
                         help="directory containing track2/ dev/test CSVs")
+    parser.add_argument("--scores-dir", default="results/submission_scores",
+                        help="directory for per-pair submission scores")
     args = parser.parse_args()
     if args.system:
         chosen = [s for s in SYSTEMS["track2"] if args.system in (s["id"], s["suffix"])]
@@ -293,7 +296,14 @@ def main():
                     content_scores = text_scores[(lang, split)]
                 acoustic = eer_of(acoustic_scores, labels)
                 content = eer_of(content_scores, labels)
-                multimodal = apply_fusion(scaler, classifier, acoustic_scores, content_scores, labels)
+                multimodal, fused = apply_fusion(
+                    scaler, classifier, acoustic_scores, content_scores, labels, return_scores=True)
+                full.write_submission_scores(
+                    ROOT / args.scores_dir, "2", system["id"], lang, "cross_recording", split,
+                    args.text, labels,
+                    {"acoustic": [acoustic_scores[k] for k in labels],
+                     "content": [content_scores[k] for k in labels],
+                     "multimodal_balanced": fused})
                 if split == "test":
                     expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(system["id"], lang)]
                     row = (
