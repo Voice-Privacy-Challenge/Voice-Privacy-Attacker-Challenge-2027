@@ -20,9 +20,6 @@ exp/
 !/results/track2/
 /results/track1/*
 /results/track2/*
-!/results/track1/article_eer.tsv
-!/results/track2/article_eer.tsv
-!/results/track2/article_eer_cross.tsv
 
 # Python cache and cluster job logs
 __pycache__/

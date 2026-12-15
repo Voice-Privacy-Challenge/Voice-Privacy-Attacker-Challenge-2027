@@ -55,7 +55,7 @@ The three stages are:
 2. **Content EER.** `run_content_eer.py` scores the same trials. `TEXT=asr` is the default and uses each system's anonymized enrollment and trial transcripts, once per system.
 3. **Multimodal EER.** `run_multimodal_eer.py` z-normalizes the acoustic and content scores with development-set means and standard deviations, fits logistic regression on the official development labels, and applies those weights to the evaluation trials.
 
-`results/article_eer.tsv` has both fusion fits. `multimodal_balanced` uses `class_weight='balanced'` and is the baseline for both tracks. `multimodal` is unweighted logistic regression, reported for comparison only.
+The Full dev/test CSVs have both fusion fits. `multimodal_balanced` uses `class_weight='balanced'` and is the baseline for both tracks. `multimodal` is unweighted logistic regression, reported for comparison only.
 
 `SKIP_ACOUSTIC=1` or `SKIP_CONTENT=1` skips a stage that has already been run. On the first run, do not skip either stage: fusion needs the generated scores and embeddings. Run Track 2 evaluation before cross-recording; missing acoustic embeddings cause cross-recording to fail without writing a summary. `GPU_IDS` selects the device (default `0`).
 
@@ -67,7 +67,7 @@ A single system can be run on its own:
 
 ## Development and test CSV files
 
-The summary scripts also write separate CSV files using the same columns and ordering as the existing reference TSVs:
+The summary scripts also write separate CSV files with the existing EER column names and ordering:
 
 | Protocol | Development | Test |
 |---|---|---|
@@ -77,14 +77,14 @@ The summary scripts also write separate CSV files using the same columns and ord
 
 The `expected_*` columns are empty for dev because no independent dev benchmark is supplied. Full dev fusion is fitted and evaluated on Full dev; cross-recording dev/test apply the Full-dev fusion without refitting. Cross-recording retains its original balanced-only fusion columns.
 
-Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. The existing reference TSVs are unchanged; no combined `results/results.csv` is generated.
+Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. Only separate dev/test CSVs are written; no TSV or combined CSV summary is generated.
 
 ## Results
 
-Summary files are written to `exp/results_summary/`. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`. Each track writes `results/article_eer_track1.tsv` or `results/article_eer_track2.tsv`. `./02_run_evaluation.sh` also writes the combined `results/article_eer.tsv`. The last three columns are the test EERs printed in the article.
+Summary files are written to `exp/results_summary/`. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`. Results are written to the dev/test CSVs listed above. The `expected_*` columns contain test benchmark EERs and are empty for dev.
 
 Both tracks default to `TEXT=asr`: content scoring uses ASR text from anonymized enrollment and trial audio (`asr_anon`) on both sides. Content EER is reported per system and, for Track 2, per language.
 
-Explicitly selecting `TEXT=ref` uses reference text on both sides and the corresponding benchmark values. ASR remains the default. The default summary filename gains a `_ref` suffix for this optional condition; an explicit Python `--output` path is used as given.
+Explicitly selecting `TEXT=ref` uses reference text on both sides and the corresponding benchmark values. ASR remains the default. Summary filenames insert `_ref` before `_dev.csv` or `_test.csv` for this optional condition.
 
 The download script checks enrollment and trial ASR text for all selected systems, including previously unpacked systems. If files are missing, it reports their paths and asks for updated archives; it does not automatically replace cached archives.

@@ -66,7 +66,7 @@ The BGE encoder `BAAI/bge-m3` (revision `5617a9f`) is downloaded on the first co
 
 `SKIP_ACOUSTIC=1` or `SKIP_CONTENT=1` skips a stage that has already been run. On the first run, do not skip either stage: fusion needs the generated scores and embeddings. Run Track 2 evaluation before cross-recording; missing acoustic embeddings cause cross-recording to fail without writing a summary. `GPU_IDS` selects the device (default `0`).
 
-Optional: `TEXT=ref` selects reference text on both sides with matching benchmark values and a `_ref` suffix on default summary filenames. An explicit Python `--output` path is used as given. ASR remains the default.
+Optional: `TEXT=ref` selects reference text on both sides with matching benchmark values and `_ref` before `_dev.csv` or `_test.csv` in summary filenames. ASR remains the default.
 
 ## Results
 
@@ -74,7 +74,7 @@ Summary results: `exp/results_summary/track1/`
 
 Please see the [results folder](./results/track1):
 
-* [Track 1 EER table](./results/track1/article_eer.tsv)
+* [Track 1 EER table](./results/track1/article_eer_test.csv)
 
 </details>
 
@@ -111,14 +111,14 @@ Summary results: `exp/results_summary/track2/`
 
 Please see the [results folder](./results/track2):
 
-* [Track 2 EER table](./results/track2/article_eer.tsv)
-* [Cross-recording EER table](./results/track2/article_eer_cross.tsv)
+* [Track 2 EER table](./results/track2/article_eer_test.csv)
+* [Cross-recording EER table](./results/track2/article_eer_cross_test.csv)
 
 </details>
 
 ## Development and test CSV files
 
-The summary scripts also write separate CSV files using the same columns and ordering as the existing reference TSVs:
+The summary scripts also write separate CSV files with the existing EER column names and ordering:
 
 | Protocol | Development | Test |
 |---|---|---|
@@ -128,30 +128,21 @@ The summary scripts also write separate CSV files using the same columns and ord
 
 The `expected_*` columns are empty for dev because no independent dev benchmark is supplied. Full dev fusion is fitted and evaluated on Full dev; cross-recording dev/test apply the Full-dev fusion without refitting. Cross-recording retains its original balanced-only fusion columns.
 
-Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. The existing reference TSVs are unchanged; no combined `results/results.csv` is generated.
+Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. Only separate dev/test CSVs are written; no TSV or combined CSV summary is generated.
 
 ## Comparing reproduced results with the supplied results
 
-The tables linked above under `results/track1/` and `results/track2/` preserve our completed ASR-text runs as reference results and are not overwritten by evaluation. New runs write separate summary files:
-
-| Evaluation | Default output for a new run |
-|---|---|
-| Track 1 Full | `results/article_eer_track1.tsv` |
-| Track 2 Full | `results/article_eer_track2.tsv` |
-| Both tracks Full (`./02_run_evaluation.sh`) | The two files above, plus `results/article_eer.tsv` |
-| One system Full (e.g. Track 1 T24) | `results/article_eer_track1_T24.tsv` |
-| Track 2 cross-recording | `results/article_eer_track2_cross.tsv` |
-
+The tables linked above under `results/track1/` and `results/track2/` contain our completed ASR-text results. Runs update the dev/test CSVs by default; use `--csv-dir results/my_run` to preserve the supplied CSVs.
 Compare rows by `track`, `id`, and `lang`. The measured columns contain the new run's EERs; `expected_acoustic`, `expected_content`, and `expected_multimodal` contain the supplied ASR-text benchmark values. `multimodal_balanced` (`class_weight='balanced'`) is the baseline for both tracks in Tables 2 and 3; compare it with `expected_multimodal`. `multimodal` is unweighted fusion, reported for comparison only.
 
-Repeating a run overwrites its default output file, but leaves the supplied reference tables unchanged. To keep several reproduced runs, use a distinct `--output` path when generating each summary from the computed scores, for example:
+Repeating a run overwrites its default outputs. To keep several reproduced runs, specify a separate `--csv-dir`, for example:
 
 ```bash
-python run_multimodal_eer.py --track 1 --output results/my_run_01_track1.tsv
-python run_cross_recording_eer.py --output results/my_run_01_track2_cross.tsv
+python run_multimodal_eer.py --track 1 --csv-dir results/my_run_01
+python run_cross_recording_eer.py --csv-dir results/my_run_01
 ```
 
-Cross-recording uses the same default output filename even when selecting a single system; use `--output` to retain separate summaries. These options preserve summary tables, not separate copies of intermediate scores or embeddings.
+A single-system run replaces the selected track/protocol CSVs with that system's rows. Use a separate `--csv-dir` to preserve the complete tables. This option preserves summary tables, not separate copies of intermediate scores or embeddings.
 
 Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`.
 

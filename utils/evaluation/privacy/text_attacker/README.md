@@ -88,9 +88,9 @@ directories, or to `exp/results_summary` (`result_for_rank`, `result_for_submiss
 
 ## Current ASR-text results
 
-The per-system results are in [Track 1](../../../results/track1/article_eer.tsv),
-[Track 2 Full](../../../results/track2/article_eer.tsv), and
-[Track 2 cross-recording](../../../results/track2/article_eer_cross.tsv).
+The per-system results are in [Track 1](../../../results/track1/article_eer_test.csv),
+[Track 2 Full](../../../results/track2/article_eer_test.csv), and
+[Track 2 cross-recording](../../../results/track2/article_eer_cross_test.csv).
 These use anonymized ASR text on both sides and class-balanced fusion.
 
 ## Historical head validation

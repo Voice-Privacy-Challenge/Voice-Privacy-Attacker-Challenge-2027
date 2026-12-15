@@ -240,13 +240,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--system", default=None, help="team id, for example T24")
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
-    parser.add_argument("--output", default=None)
     parser.add_argument("--csv-dir", default="results",
                         help="directory containing track2/ dev/test CSVs")
     args = parser.parse_args()
-    if args.output is None:
-        mode_suffix = "_ref" if args.text == "ref" else ""
-        args.output = f"results/article_eer_track2_cross{mode_suffix}.tsv"
     if args.system:
         chosen = [s for s in SYSTEMS["track2"] if args.system in (s["id"], s["suffix"])]
         if not chosen:
@@ -312,10 +308,6 @@ def main():
                     )
     full.write_split_csv(ROOT / args.csv_dir, rows[0], rows[1:], dev_rows,
                          args.text, cross=True)
-    out = ROOT / args.output
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(rows) + "\n")
-    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

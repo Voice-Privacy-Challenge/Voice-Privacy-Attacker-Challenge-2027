@@ -247,7 +247,7 @@ def cells(track=None, system_id=None):
 
 
 def write_split_csv(directory, header, test_rows, dev_rows, text_mode, cross=False):
-    """Write separate dev/test CSVs using the existing TSV column layout."""
+    """Write separate dev/test CSVs using the existing EER columns."""
     stem = "article_eer_cross" if cross else "article_eer"
     if text_mode == "ref":
         stem += "_ref"
@@ -268,20 +268,9 @@ def main():
     parser.add_argument("--track", choices=("1", "2"))
     parser.add_argument("--system", default=None, help="team id, for example T24")
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
-    parser.add_argument("--output", default=None)
     parser.add_argument("--csv-dir", default="results",
                         help="directory containing track1/ and track2/ dev/test CSVs")
     args = parser.parse_args()
-    if args.output is None:
-        if args.track is None:
-            args.output = "results/article_eer.tsv"
-        elif args.system:
-            args.output = f"results/article_eer_track{args.track}_{args.system}.tsv"
-        else:
-            args.output = f"results/article_eer_track{args.track}.tsv"
-        if args.text == "ref":
-            output = Path(args.output)
-            args.output = str(output.with_name(output.stem + "_ref" + output.suffix))
     rows = ["track\tid\tlang\tacoustic\tcontent\tmultimodal\tmultimodal_balanced\texpected_acoustic\texpected_content\texpected_multimodal"]
     chosen = list(cells(args.track, args.system))
     if not chosen:
@@ -313,10 +302,6 @@ def main():
         print(row)
         rows.append(row)
     write_split_csv(ROOT / args.csv_dir, rows[0], rows[1:], dev_rows, args.text)
-    out = ROOT / args.output
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(rows) + "\n")
-    print(f"wrote {out}")
 
 
 if __name__ == "__main__":
