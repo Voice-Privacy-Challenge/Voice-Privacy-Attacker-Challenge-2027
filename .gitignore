@@ -42,3 +42,11 @@ slurm-*.out
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Published dev/test CSV summaries
+!/results/track1/article_eer_dev.csv
+!/results/track1/article_eer_test.csv
+!/results/track2/article_eer_dev.csv
+!/results/track2/article_eer_test.csv
+!/results/track2/article_eer_cross_dev.csv
+!/results/track2/article_eer_cross_test.csv

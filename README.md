@@ -116,6 +116,20 @@ Please see the [results folder](./results/track2):
 
 </details>
 
+## Development and test CSV files
+
+The summary scripts also write separate CSV files using the same columns and ordering as the existing reference TSVs:
+
+| Protocol | Development | Test |
+|---|---|---|
+| Track 1 Full | `results/track1/article_eer_dev.csv` | `results/track1/article_eer_test.csv` |
+| Track 2 Full | `results/track2/article_eer_dev.csv` | `results/track2/article_eer_test.csv` |
+| Track 2 cross-recording | `results/track2/article_eer_cross_dev.csv` | `results/track2/article_eer_cross_test.csv` |
+
+The `expected_*` columns are empty for dev because no independent dev benchmark is supplied. Full dev fusion is fitted and evaluated on Full dev; cross-recording dev/test apply the Full-dev fusion without refitting. Cross-recording retains its original balanced-only fusion columns.
+
+Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. The existing reference TSVs are unchanged; no combined `results/results.csv` is generated.
+
 ## Comparing reproduced results with the supplied results
 
 The tables linked above under `results/track1/` and `results/track2/` preserve our completed ASR-text runs as reference results and are not overwritten by evaluation. New runs write separate summary files:

@@ -1,0 +1,8 @@
+track,id,lang,acoustic,content,multimodal,multimodal_balanced,expected_acoustic,expected_content,expected_multimodal
+1,T3,en,45.03,36.20,36.57,36.72,,,
+1,T24,en,40.58,36.20,36.42,36.35,,,
+1,T7,en,35.09,36.41,33.83,34.05,,,
+1,B5,en,20.05,35.98,20.10,19.88,,,
+1,T1,en,18.32,36.74,18.32,18.25,,,
+1,T13,en,12.52,35.98,12.46,12.46,,,
+1,T23,en,22.92,36.57,23.15,23.15,,,

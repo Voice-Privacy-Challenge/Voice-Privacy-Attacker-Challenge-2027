@@ -241,6 +241,8 @@ def main():
     parser.add_argument("--system", default=None, help="team id, for example T24")
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
     parser.add_argument("--output", default=None)
+    parser.add_argument("--csv-dir", default="results",
+                        help="directory containing track2/ dev/test CSVs")
     args = parser.parse_args()
     if args.output is None:
         mode_suffix = "_ref" if args.text == "ref" else ""
@@ -264,42 +266,52 @@ def main():
             enrollment, test = protocols[(lang, split)]
             labels = load_cross_trials(ROOT / "data" / f"{lang}_{split}_trials_mixed" / "trials_cross")
             check_trials(enrollment, test, labels)
-            if split == "test" and args.text == "ref":
-                text_scores[lang] = cosine_scores(text_pool(lang, split), enrollment, labels)
+            if args.text == "ref":
+                text_scores[(lang, split)] = cosine_scores(text_pool(lang, split), enrollment, labels)
 
     rows = ["track\tid\tlang\tacoustic\tcontent\tmultimodal_balanced\texpected_acoustic\texpected_content\texpected_multimodal"]
+    dev_rows = []
     for lang in ("en", "de", "es", "fr"):
         for system in chosen:
             suffix = system["suffix"]
             epoch = SYSTEMS["track2_epochs"][lang]
             model = ROOT / "exp" / f"asv_anon_track2_{epoch}_{lang}_{suffix}"
-            test_labels = load_cross_trials(ROOT / "data" / f"{lang}_test_trials_mixed_{suffix}" / "trials_cross")
-            test_enroll, _ = protocols[(lang, "test")]
-            try:
-                vectors = acoustic_pool(model, lang, "test", suffix)
-            except FileNotFoundError as exc:
-                raise SystemExit(
-                    f"Missing acoustic embeddings for {system['id']} ({lang}): {exc}. "
-                    f"Run ./02_run_evaluation_track2.sh {system['id']} without skipping stages first. "
-                    "No summary was written."
-                ) from exc
-            test_acoustic = cosine_scores(vectors, test_enroll, test_labels)
-            acoustic = eer_of(test_acoustic, test_labels)
-            if args.text == "asr_anon":
-                content_scores = cosine_scores(text_pool(lang, "test", suffix), test_enroll, test_labels)
-            else:
-                content_scores = text_scores[lang]
-            content = eer_of(content_scores, test_labels)
             full_dev = full.split_arrays("2", system, lang, "dev", args.text)
             scaler, classifier = fit_balanced(full_dev)
-            multimodal = apply_fusion(scaler, classifier, test_acoustic, content_scores, test_labels)
-            expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(system["id"], lang)]
-            row = (
-                f"2\t{system['id']}\t{lang}\t{acoustic:.2f}\t{content:.2f}\t{multimodal:.2f}\t"
-                f"{expected[0]:.2f}\t{expected[1]:.2f}\t{expected[2]:.2f}"
-            )
-            print(row, flush=True)
-            rows.append(row)
+            for split in ("dev", "test"):
+                labels = load_cross_trials(ROOT / "data" / f"{lang}_{split}_trials_mixed_{suffix}" / "trials_cross")
+                enrollment, held = protocols[(lang, split)]
+                check_trials(enrollment, held, labels)
+                try:
+                    vectors = acoustic_pool(model, lang, split, suffix)
+                except FileNotFoundError as exc:
+                    raise SystemExit(
+                        f"Missing acoustic embeddings for {system['id']} ({lang}, {split}): {exc}. "
+                        f"Run ./02_run_evaluation_track2.sh {system['id']} without skipping stages first. "
+                        "No summary was written."
+                    ) from exc
+                acoustic_scores = cosine_scores(vectors, enrollment, labels)
+                if args.text == "asr_anon":
+                    content_scores = cosine_scores(text_pool(lang, split, suffix), enrollment, labels)
+                else:
+                    content_scores = text_scores[(lang, split)]
+                acoustic = eer_of(acoustic_scores, labels)
+                content = eer_of(content_scores, labels)
+                multimodal = apply_fusion(scaler, classifier, acoustic_scores, content_scores, labels)
+                if split == "test":
+                    expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(system["id"], lang)]
+                    row = (
+                        f"2\t{system['id']}\t{lang}\t{acoustic:.2f}\t{content:.2f}\t{multimodal:.2f}\t"
+                        f"{expected[0]:.2f}\t{expected[1]:.2f}\t{expected[2]:.2f}"
+                    )
+                    print(row, flush=True)
+                    rows.append(row)
+                else:
+                    dev_rows.append(
+                        f"2\t{system['id']}\t{lang}\t{acoustic:.2f}\t{content:.2f}\t{multimodal:.2f}\t\t\t"
+                    )
+    full.write_split_csv(ROOT / args.csv_dir, rows[0], rows[1:], dev_rows,
+                         args.text, cross=True)
     out = ROOT / args.output
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(rows) + "\n")

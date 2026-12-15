@@ -65,6 +65,20 @@ A single system can be run on its own:
 ./02_run_evaluation_track2.sh BM3
 ```
 
+## Development and test CSV files
+
+The summary scripts also write separate CSV files using the same columns and ordering as the existing reference TSVs:
+
+| Protocol | Development | Test |
+|---|---|---|
+| Track 1 Full | `results/track1/article_eer_dev.csv` | `results/track1/article_eer_test.csv` |
+| Track 2 Full | `results/track2/article_eer_dev.csv` | `results/track2/article_eer_test.csv` |
+| Track 2 cross-recording | `results/track2/article_eer_cross_dev.csv` | `results/track2/article_eer_cross_test.csv` |
+
+The `expected_*` columns are empty for dev because no independent dev benchmark is supplied. Full dev fusion is fitted and evaluated on Full dev; cross-recording dev/test apply the Full-dev fusion without refitting. Cross-recording retains its original balanced-only fusion columns.
+
+Each run writes the selected systems to these files, replacing previous CSVs for the selected tracks and protocol. Use `--csv-dir results/my_run` to keep a separate run. Explicit reference-text runs insert `_ref` before `_dev.csv` or `_test.csv`. The existing reference TSVs are unchanged; no combined `results/results.csv` is generated.
+
 ## Results
 
 Summary files are written to `exp/results_summary/`. Acoustic score files stay next to each attacker under `exp/asv_anon_*/`. Content scores are under `exp/att_text/results/`. Each track writes `results/article_eer_track1.tsv` or `results/article_eer_track2.tsv`. `./02_run_evaluation.sh` also writes the combined `results/article_eer.tsv`. The last three columns are the test EERs printed in the article.

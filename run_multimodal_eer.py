@@ -13,6 +13,7 @@ unweighted fit is also reported, for comparison only.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from collections import defaultdict
@@ -245,12 +246,31 @@ def cells(track=None, system_id=None):
         return
 
 
+def write_split_csv(directory, header, test_rows, dev_rows, text_mode, cross=False):
+    """Write separate dev/test CSVs using the existing TSV column layout."""
+    stem = "article_eer_cross" if cross else "article_eer"
+    if text_mode == "ref":
+        stem += "_ref"
+    for split, rows in (("test", test_rows), ("dev", dev_rows)):
+        for track in sorted({row.split("\t", 1)[0] for row in rows}):
+            path = Path(directory) / f"track{track}" / f"{stem}_{split}.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(header.split("\t"))
+                writer.writerows(row.split("\t") for row in rows
+                                 if row.split("\t", 1)[0] == track)
+            print(f"wrote {path}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--track", choices=("1", "2"))
     parser.add_argument("--system", default=None, help="team id, for example T24")
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
     parser.add_argument("--output", default=None)
+    parser.add_argument("--csv-dir", default="results",
+                        help="directory containing track1/ and track2/ dev/test CSVs")
     args = parser.parse_args()
     if args.output is None:
         if args.track is None:
@@ -267,6 +287,7 @@ def main():
     if not chosen:
         print("select does not include a system for this run")
         return
+    dev_rows = []
     for track, system, lang in chosen:
         dev = split_arrays(track, system, lang, "dev", args.text)
         test = split_arrays(track, system, lang, "test", args.text)
@@ -274,6 +295,15 @@ def main():
         content = eer_percent(test[1][test[2] == 1], test[1][test[2] == 0])
         plain = fuse(dev, test, balanced=False)
         balanced = fuse(dev, test, balanced=True)
+        dev_acoustic = eer_percent(dev[0][dev[2] == 1], dev[0][dev[2] == 0])
+        dev_content = eer_percent(dev[1][dev[2] == 1], dev[1][dev[2] == 0])
+        dev_plain = fuse(dev, dev, balanced=False)
+        dev_balanced = fuse(dev, dev, balanced=True)
+        # No independent development benchmark is supplied; expected columns stay empty.
+        dev_rows.append(
+            f"{track}\t{system['id']}\t{lang or 'en'}\t{dev_acoustic:.2f}\t{dev_content:.2f}\t"
+            f"{dev_plain:.2f}\t{dev_balanced:.2f}\t\t\t"
+        )
         expected = (EXPECTED_REF if args.text == "ref" else EXPECTED)[(track, system["id"], lang)]
         expected_multi = expected[3]
         row = (
@@ -282,6 +312,7 @@ def main():
         )
         print(row)
         rows.append(row)
+    write_split_csv(ROOT / args.csv_dir, rows[0], rows[1:], dev_rows, args.text)
     out = ROOT / args.output
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(rows) + "\n")
