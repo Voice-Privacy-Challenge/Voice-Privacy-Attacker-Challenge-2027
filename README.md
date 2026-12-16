@@ -17,7 +17,7 @@ The recipe reproduces the results in Tables 2 and 3 of the evaluation plan.
 
 `configs/systems.json` chooses which systems to download and score.
 
-* `"select": "all"` uses every system.
+* `"select": "all"` uses every system (by default).
 * `"select": "T24"` uses T24 on each track that has it.
 * `"select": "track1_T24"` uses only that Track 1 archive. `"select": "track2_BM3"` uses only that Track 2 archive.
 * `./01_download.sh T24` uses T24 for that command and leaves `"select"` unchanged.
@@ -29,10 +29,13 @@ The recipe reproduces the results in Tables 2 and 3 of the evaluation plan.
 
 Systems: T3, T24, T7, B5, T1, T13, T23.
 
-1. Download data:
+### 1. Download data:
 
 ```bash
+# download packages specified by configs/systems.json; it downloads all the packages by default
 ./01_download.sh
+
+# or, download the package for a specific anonymization system
 ./01_download.sh T24
 ```
 
@@ -47,18 +50,24 @@ Shared files include `exp/asv_ssl`, BGE heads in `exp/att_text/heads`, original-
 
 System directories use team IDs. Track 1 ASR text is under `exp/asr/libri_<split>_{enrolls_asr,asr}_<id>/text`; Track 2 uses `exp/openai/whisper-large-v3/<lang>_<split>_{enrolls_asr,asr}_<id>/text`. ASR `results_<id>.csv` files contain WER results. Acoustic results are under `exp/asv_anon_<id>/` for Track 1 and `exp/asv_anon_track2_<epochs>_<lang>_<id>/` for Track 2.
 
-</details>
 
 The BGE encoder `BAAI/bge-m3` (revision `5617a9f`) is downloaded on the first content run. If a fine-tuned checkpoint is absent, `02_run_evaluation_track1.sh` trains it on this directory's anonymized training set. Set `retrain: true` in the eval config to train again over an existing checkpoint.
 
-2. Run Track 1 (acoustic, content, and multimodal EER):
+</details>
+
+
+### 2. Run Track 1 (acoustic, content, and multimodal EER)
 
 ```bash
+# Run the attacker on track 1 systems (by default)  
 ./02_run_evaluation_track1.sh
+
+# Run the attacker on track 1 T24 system
 ./02_run_evaluation_track1.sh T24
 ```
 
-## Evaluation
+<details>
+<summary>Details on Evaluation</summary>
 
 1. **Acoustic EER.** `run_acoustic_eer.py` scores anon–anon trials with the semi-informed WavLM-ECAPA attacker. Track 1 uses one English model. Saved embeddings are reused.
 2. **Content EER.** `run_content_eer.py` scores the same trials. `TEXT=asr` is the default for both tracks: enrollment and trial text are both obtained by ASR on each system's anonymized audio (`asr_anon`). Content EER is reported per system and, for Track 2, per language.
@@ -68,13 +77,13 @@ The BGE encoder `BAAI/bge-m3` (revision `5617a9f`) is downloaded on the first co
 
 Optional: `TEXT=ref` selects reference text on both sides with matching benchmark values and `_ref` before `_dev.csv` or `_test.csv` in summary filenames. ASR remains the default.
 
-## Results
+</details>
 
-Summary results: `exp/results_summary/track1/`
+### 3. Check result 
 
-Please see the [results folder](./results/track1):
+???
 
-* [Track 1 EER table](./results/track1/article_eer_test.csv)
+Reference csv files from baseline systems are available in `./results/track1`.
 
 </details>
 
@@ -83,18 +92,24 @@ Please see the [results folder](./results/track1):
 
 Systems: BM3, T3, T7, T24, each in English, German, Spanish, and French.
 
-1. Download data:
+### 1. Download data
 
 ```bash
+# download packages specified by configs/systems.json; it downloads all the packages by default
 ./01_download.sh
+
+# or, download the package for a specific anonymization system
 ./01_download.sh BM3
 ```
 
-2. Run Track 2 (acoustic, content, and multimodal EER):
+### 2. Run Track 2 (acoustic, content, and multimodal EER):
 
 ```bash
+# run evaluation on all the anonymization systems
 ./02_run_evaluation_track2.sh
-./02_run_evaluation_track2.sh T24
+
+# run evaluation on a specific anonymization system
+./02_run_evaluation_track2.sh BM3
 ```
 
 Track 2 uses a separate acoustic model per language (4 epochs for English, 10 for German, Spanish, and French).
@@ -105,16 +120,14 @@ Cross-recording is a separate protocol. It reads `trials_cross`, rebuilds enroll
 ./02_run_cross_recording_track2.sh
 ```
 
-## Results
+### 3. Check Results
 
-Summary results: `exp/results_summary/track2/`
+???
 
-Please see the [results folder](./results/track2):
-
-* [Track 2 EER table](./results/track2/article_eer_test.csv)
-* [Cross-recording EER table](./results/track2/article_eer_cross_test.csv)
+Reference files from baseline attackers are available in `./results/track2`.
 
 </details>
+
 
 ## Development and test CSV files
 
@@ -172,25 +185,30 @@ Allow about **910 GB** for all systems, including retained download archives and
 <details>
 <summary>Disk space by system</summary>
 
-| Archive | Download (GB) | Unpacked (GB) |
-|---|---:|---:|
-| `common` (always downloaded) | 0.9 | – |
+The following archive files will be downloaded and stored in `./downloads`.
+
+You can verify the md5sum result by `md5sum downloads/*.tar.gz`.
+
+
+| Archive (tar.gz) | Download (GB) | md5sum | Unpacked (GB) |
+|---|---:|---:|---:|
+| `common` (always downloaded) | 0.9 | `0aaeb11c31bc95c4a616d1138b8d0316` | – |
 | **Track 1** | | |
-| `track1_T3` | 35.6 | 42 |
-| `track1_T24` | 35.5 | 35 |
-| `track1_T7` | 34.0 | 43 |
-| `track1_B5` | 36.5 | 44 |
-| `track1_T1` | 36.7 | 44 |
-| `track1_T13` | 35.5 | 105 |
-| `track1_T23` | 40.8 | 44 |
-| Track 1 total | **255** | **357** |
-| **Track 2** | | |
-| `track2_BM3` | 20.5 | 21 |
-| `track2_T3` | 23.0 | 24 |
-| `track2_T7` | 23.5 | 26 |
-| `track2_T24` | 55.8 | 71 |
-| Track 2 total | **123** | **142** |
-| **All systems** | **379** | **499** |
+| `track1_T3` | 35.6 | `2d727aef321ee972824a51f85b947ce6` |  42 |
+| `track1_T24` | 35.5 | `ec4f2ea6108e10226ea8fe8d44f5062b` | 35 |
+| `track1_T7` | 34.0 | `9f9bd6000497cd8b24f616e6b27ca05a` | 43 |
+| `track1_B5` | 36.5 | `2315d0afd6d2c5de5c837620659f9f7b` | 44 |
+| `track1_T1` | 36.7 | `0ef0015e0074bc740650f505057b40b3` | 44 |
+| `track1_T13` | 35.5 | `595b886b83a5a54662952f8cd0a67b78` | 105 |
+| `track1_T23` | 40.8 | `fccb74449e5c48de8a0de3825d4410b4` | 44 |
+| Track 1 total | **255** ||  **357** |
+| **Track 2** | | | |
+| `track2_BM3` | 20.5 | `250b2880665fca67dea138b19a79c648` | 21 |
+| `track2_T3` | 23.0 | `dfacf400a1e45dc3efb44b7c84399ce2` | 24 |
+| `track2_T7` | 23.5 | `ddaf17cf93e6d22c27b0f63b35b4fc52` | 26 |
+| `track2_T24` | 55.8 | `45be63fa43456efba193db038885cd0f` | 71 |
+| Track 2 total | **123**  | | **142** |
+| **All systems** | **379** | |  **499** |
 
 
 Full evaluation adds about 34 GB in `exp/` for models, embeddings, transcripts and scores. Download archives are retained until you delete them.
@@ -199,7 +217,7 @@ Full evaluation adds about 34 GB in `exp/` for models, embeddings, transcripts a
 
 ## License
 
-Copyright (C) 2026
+Copyright (C) 2026 VoicePrivacy Organizing Team
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
