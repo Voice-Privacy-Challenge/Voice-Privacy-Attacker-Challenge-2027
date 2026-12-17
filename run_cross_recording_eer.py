@@ -241,7 +241,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--system", default=None, help="team id, for example T24")
     parser.add_argument("--text", choices=("ref", "asr_anon"), default="asr_anon")
-    parser.add_argument("--csv-dir", default="results",
+    parser.add_argument("--csv-dir", default="results/reproduced",
                         help="directory containing track2/ dev/test CSVs")
     parser.add_argument("--scores-dir", default="results/submission_scores",
                         help="directory for per-pair submission scores")
