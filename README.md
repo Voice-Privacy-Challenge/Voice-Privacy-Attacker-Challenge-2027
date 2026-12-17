@@ -81,9 +81,7 @@ Optional: `TEXT=ref` selects reference text on both sides with matching benchmar
 
 ### 3. Check result 
 
-???
-
-Reference csv files from baseline systems are available in `./results/track1`.
+After evaluation, check the development and test EER CSVs in `results/reproduced/track1/`. The supplied baseline CSVs are in `results/track1/`.
 
 </details>
 
@@ -122,9 +120,8 @@ Cross-recording is a separate protocol. It reads `trials_cross`, rebuilds enroll
 
 ### 3. Check Results
 
-???
+After evaluation, check the development and test EER CSVs in `results/reproduced/track2/`. Cross-recording results are written to the same directory with `article_eer_cross_` as the filename prefix. The supplied baseline CSVs are in `results/track2/`.
 
-Reference files from baseline attackers are available in `./results/track2`.
 
 </details>
 
